@@ -75,25 +75,11 @@ local CONFIG = {
 		MS = Vector3.new(-446, 266, 1452),
 		JF = Vector3.new(-460, 262, 1484),
 	},
-	-- Tools shown in the game's side bar (names are matched loosely, first match wins)
-	FS_WEIGHT_TOOLS       = { "FS Weight", "Fist Weight", "Dumbbell", "Dumbell" },
-	BT_CHAIN_TOOLS        = { "BT Chains", "BT Chain", "Chains" },
-	LEG_WEIGHT_TOOLS      = { "Leg Weight" },
-	USE_BT_CHAINS         = false, -- hold the chain tool + start the chosen chain while training BT (needs 25T+ BT)
-	BT_CHAIN              = 1,     -- 1..4
-	USE_FIST_WEIGHT       = false, -- fire the game's own Fist Weight request directly while training FS (no need to hold the dumbbell)
-	FIST_WEIGHT_TIER      = 1,     -- 1 or 2
-	-- BT needed for each BT area when training with a chain (chain 2-4 are untested in the game)
-	BT_CHAIN_REAL         = {
-		[1] = { ["100 BT"] = 25e12,  ["10K BT"] = 66.25e12, ["100K BT"] = 175.5e12, ["1M BT"] = 465.2e12,
-		        ["10M BT"] = 1.232e15, ["1B BT"] = 3.267e15, ["100B BT"] = 8.657e15, ["10T BT"] = 22.94e15 },
-		[2] = { ["100 BT"] = 60e15,  ["10K BT"] = 159e15,  ["100K BT"] = 421.3e15, ["1M BT"] = 1.116e18,
-		        ["10M BT"] = 2.958e18, ["1B BT"] = 7.841e18, ["100B BT"] = 20.77e18, ["10T BT"] = 55.06e18 },
-		[3] = { ["100 BT"] = 150e18, ["10K BT"] = 397.5e18, ["100K BT"] = 1.053e21, ["1M BT"] = 2.791e21,
-		        ["10M BT"] = 7.397e21, ["1B BT"] = 19.60e21, ["100B BT"] = 51.94e21, ["10T BT"] = 137.6e21 },
-		[4] = { ["100 BT"] = 399.9e21, ["10K BT"] = 1.059e24, ["100K BT"] = 2.808e24, ["1M BT"] = 7.443e24,
-		        ["10M BT"] = 19.72e24, ["1B BT"] = 52.27e24, ["100B BT"] = 138.5e24, ["10T BT"] = 367.0e24 },
-	},
+	LEG_WEIGHT_NUMBER     = 1,     -- 1..9, sent with EquipWeight_Request
+	BT_WEIGHT_NUMBER      = 1,     -- 1..4, sent with BTWeight_Request
+	GRIND_WEIGHT          = "None", -- weight to grind with: "None", "Leg", "Fist" or "BT"
+	WEIGHT_GRIND          = false,
+	FIST_WEIGHT_NUMBER    = 1,     -- 1..2, sent with FistWeight_Request
 	AUTO_HOP_COUNT_ENABLED = false, -- hop when the server has this many players
 	HOP_IF_PLAYERS        = 25,
 	AUTO_REJOIN           = false,  -- rejoin by itself when kicked / disconnected
@@ -650,16 +636,6 @@ local function readPlayerStatValue(statKey)
 	end
 
 	return 0
-end
-
--- true when BT chains are switched on AND your BT is high enough for the chosen chain's first area
-QUEST_API.chainActive = function()
-	if not CONFIG.USE_BT_CHAINS then return false end
-	local tbl = CONFIG.BT_CHAIN_REAL[CONFIG.BT_CHAIN]
-	local first = tbl and tbl["100 BT"]
-	if not first then return false end
-	local need = math.max(first * 3, 25e12) -- 3x = safe (never die); a chain can't be used under 25T BT
-	return (tonumber(readPlayerStatValue("BT")) or 0) >= need
 end
 
 --// Gain & Tick Interval Tracker per Stat
@@ -1566,37 +1542,13 @@ local function takeRespawnFlag()
 end
 
 local function equipTrainingToolForCategory(category)
+	if CONFIG.WEIGHT_GRIND and (CONFIG.GRIND_WEIGHT == "Fist" or CONFIG.GRIND_WEIGHT == "BT") then
+		return -- keep the weight in hand
+	end
 	if category == "FS" then
-		if CONFIG.USE_FIST_WEIGHT then
-			-- fire the game's own Fist Weight request directly, same as holding the dumbbell would
-			local char = player.Character
-			local sent = QUEST_API.fistSent
-			if char and (not sent or sent.char ~= char or sent.tier ~= CONFIG.FIST_WEIGHT_TIER) then
-				local remote = ReplicatedStorage:FindFirstChild("RemoteEvent")
-				if remote and remote:IsA("RemoteEvent") then
-					pcall(function() remote:FireServer({ "FistWeight_Request", CONFIG.FIST_WEIGHT_TIER }) end)
-					QUEST_API.fistSent = { char = char, tier = CONFIG.FIST_WEIGHT_TIER }
-					pushLog("Fist Weight tier " .. tostring(CONFIG.FIST_WEIGHT_TIER) .. " started")
-				end
-			end
-		else
-			equipToolByName(CONFIG.FS_TOOL_NAME)
-		end
+		equipToolByName(CONFIG.FS_TOOL_NAME)
 	elseif category == "PSY" then
 		equipToolByName(CONFIG.PSY_TOOL_NAME)
-	elseif category == "BT" and QUEST_API.chainActive and QUEST_API.chainActive() then
-		-- hold the chain tool, then ask the game to start the chosen chain (once per life / chain change)
-		local tool = equipToolByName(CONFIG.BT_CHAIN_TOOLS)
-		local char = player.Character
-		local sent = QUEST_API.chainSent
-		if tool and char and (not sent or sent.char ~= char or sent.n ~= CONFIG.BT_CHAIN) then
-			local remote = ReplicatedStorage:FindFirstChild("RemoteEvent")
-			if remote and remote:IsA("RemoteEvent") then
-				pcall(function() remote:FireServer({ "BTWeight_Request", CONFIG.BT_CHAIN }) end)
-				QUEST_API.chainSent = { char = char, n = CONFIG.BT_CHAIN }
-				pushLog("BT Chain " .. tostring(CONFIG.BT_CHAIN) .. " started")
-			end
-		end
 	end
 end
 
@@ -2945,10 +2897,11 @@ local function collectConfig()
 		DeathTrain = DT.enabled,
 		DtDwell = DT.dwell,
 		DtGrind = DT.grind,
-		USE_BT_CHAINS = CONFIG.USE_BT_CHAINS,
-		BT_CHAIN = CONFIG.BT_CHAIN,
-		USE_FIST_WEIGHT = CONFIG.USE_FIST_WEIGHT,
-		FIST_WEIGHT_TIER = CONFIG.FIST_WEIGHT_TIER,
+		LEG_WEIGHT_NUMBER = CONFIG.LEG_WEIGHT_NUMBER,
+		BT_WEIGHT_NUMBER = CONFIG.BT_WEIGHT_NUMBER,
+		GRIND_WEIGHT = CONFIG.GRIND_WEIGHT,
+		WEIGHT_GRIND = CONFIG.WEIGHT_GRIND,
+		FIST_WEIGHT_NUMBER = CONFIG.FIST_WEIGHT_NUMBER,
 		AUTO_HOP_COUNT_ENABLED = CONFIG.AUTO_HOP_COUNT_ENABLED,
 		HOP_IF_PLAYERS = CONFIG.HOP_IF_PLAYERS,
 		AUTO_REJOIN = CONFIG.AUTO_REJOIN,
@@ -3063,10 +3016,13 @@ local function loadConfig()
 	end
 	DT.dwell = num("DtDwell", 3, 180, DT.dwell)
 	DT.grind = bool("DtGrind", DT.grind)
-	CONFIG.USE_BT_CHAINS = bool("USE_BT_CHAINS", CONFIG.USE_BT_CHAINS)
-	CONFIG.BT_CHAIN = math.floor(num("BT_CHAIN", 1, 4, CONFIG.BT_CHAIN))
-	CONFIG.USE_FIST_WEIGHT = bool("USE_FIST_WEIGHT", CONFIG.USE_FIST_WEIGHT)
-	CONFIG.FIST_WEIGHT_TIER = math.floor(num("FIST_WEIGHT_TIER", 1, 2, CONFIG.FIST_WEIGHT_TIER))
+	CONFIG.LEG_WEIGHT_NUMBER = math.floor(num("LEG_WEIGHT_NUMBER", 1, 9, CONFIG.LEG_WEIGHT_NUMBER))
+	CONFIG.BT_WEIGHT_NUMBER = math.floor(num("BT_WEIGHT_NUMBER", 1, 4, CONFIG.BT_WEIGHT_NUMBER))
+	if data.GRIND_WEIGHT == "None" or data.GRIND_WEIGHT == "Leg" or data.GRIND_WEIGHT == "Fist" or data.GRIND_WEIGHT == "BT" then
+		CONFIG.GRIND_WEIGHT = data.GRIND_WEIGHT
+	end
+	CONFIG.WEIGHT_GRIND = bool("WEIGHT_GRIND", CONFIG.WEIGHT_GRIND)
+	CONFIG.FIST_WEIGHT_NUMBER = math.floor(num("FIST_WEIGHT_NUMBER", 1, 2, CONFIG.FIST_WEIGHT_NUMBER))
 	CONFIG.AUTO_HOP_COUNT_ENABLED = bool("AUTO_HOP_COUNT_ENABLED", CONFIG.AUTO_HOP_COUNT_ENABLED)
 	CONFIG.AUTO_REJOIN = bool("AUTO_REJOIN", CONFIG.AUTO_REJOIN)
 	CONFIG.HOP_IF_PLAYERS = num("HOP_IF_PLAYERS", 2, 100, CONFIG.HOP_IF_PLAYERS)
@@ -3820,81 +3776,6 @@ do
 	)
 end
 
---// WEIGHTS / CHAINS (Main page)
-do
-	local function equipRow(order, symbol, title, desc, candidates, shown)
-		makeActionRow(mainPage, order, symbol, title, desc, "Equip", function()
-			local tool = equipToolByName(candidates)
-			if tool then
-				recordGrindState(nil, nil, tool.Name)
-				pushLog("Equipped " .. tool.Name)
-			else
-				pushLog(shown .. " not found in your Backpack")
-			end
-		end)
-	end
-	equipRow(9,  "🏋", "Equip FS Weight",  "Equips your Fist Strength weight (dumbbell) from the backpack.", CONFIG.FS_WEIGHT_TOOLS,  "FS Weight")
-
-	makeToggleRow(mainPage, 10, "🏋", "Use Fist Weight",
-		"While farming Fist Strength: skips holding the dumbbell and fires the game's own Fist Weight request directly.",
-		CONFIG.USE_FIST_WEIGHT,
-		function(val)
-			CONFIG.USE_FIST_WEIGHT = val
-			QUEST_API.fistSent = nil
-			pushLog("Use Fist Weight: " .. (val and "ON" or "OFF"))
-		end
-	)
-
-	local FIST_WEIGHT_OPTS = {
-		{ Name = "Tier 1", N = 1 },
-		{ Name = "Tier 2", N = 2 },
-	}
-	makeSearchDropdownRow(mainPage, 11, "🏋", "Fist Weight Tier",
-		"Which Fist Weight tier to request.",
-		function() return FIST_WEIGHT_OPTS end,
-		math.clamp(CONFIG.FIST_WEIGHT_TIER, 1, 2),
-		function(_, item)
-			if item and item.N then
-				CONFIG.FIST_WEIGHT_TIER = item.N
-				QUEST_API.fistSent = nil
-				pushLog("Fist Weight Tier -> " .. item.Name)
-			end
-		end
-	)
-
-	equipRow(12, "⛓", "Equip BT Chains",  "Equips your Body Toughness chains from the backpack.",            CONFIG.BT_CHAIN_TOOLS,   "BT Chains")
-	equipRow(13, "🦵", "Equip Leg Weight", "Equips your leg weight from the backpack.",                        CONFIG.LEG_WEIGHT_TOOLS, "Leg Weight")
-
-	makeToggleRow(mainPage, 14, "⛓", "Use BT Chains",
-		"While farming Body Toughness: holds the chain tool and starts the chosen chain once your BT is high enough (25T+).",
-		CONFIG.USE_BT_CHAINS,
-		function(val)
-			CONFIG.USE_BT_CHAINS = val
-			QUEST_API.chainSent = nil
-			pushLog("Use BT Chains: " .. (val and "ON" or "OFF"))
-		end
-	)
-
-	local CHAIN_OPTS = {
-		{ Name = "Chain 1 (25T)",    N = 1 },
-		{ Name = "Chain 2 (60Qa)",   N = 2 },
-		{ Name = "Chain 3 (150Qi)",  N = 3 },
-		{ Name = "Chain 4 (399.9Sx)", N = 4 },
-	}
-	makeSearchDropdownRow(mainPage, 15, "⛓", "BT Chain",
-		"Which chain to use (chains 2-4 are untested).",
-		function() return CHAIN_OPTS end,
-		math.clamp(CONFIG.BT_CHAIN, 1, 4),
-		function(_, item)
-			if item and item.N then
-				CONFIG.BT_CHAIN = item.N
-				QUEST_API.chainSent = nil
-				pushLog("BT Chain -> " .. item.Name)
-			end
-		end
-	)
-end
-
 --// 3. LOCATION PAGE
 local locationPage = pages["Location"]
 
@@ -4165,7 +4046,7 @@ do
 local statsPage = pages["Auto Farm Stats"]
 
 local statControlRow = makeInstance("Frame", {
-	LayoutOrder = 1,
+	LayoutOrder = -1,
 	Size = UDim2.new(1, 0, 0, 66),
 	BackgroundColor3 = C.card,
 	BackgroundTransparency = 0.08,
@@ -4214,7 +4095,7 @@ border(statFarmToggleBtn)
 
 QUEST_API.statDropdownRow, QUEST_API.setStatDropdown = makeSearchDropdownRow(
 	statsPage,
-	2,
+	0,
 	"☰",
 	"Stat & Area",
 	"Search & select Body Toughness, Fist Strength (FS), or Psychic (PSY).",
@@ -4727,6 +4608,128 @@ statFarmToggleBtn.MouseButton1Click:Connect(function()
 	QUEST_API.setStatFarm(not statFarmEnabled)
 end)
 
+end
+
+--// 5a. WEIGHT GRIND (Leg / Fist / BT)
+do
+	local holder = makeInstance("Frame", {
+		LayoutOrder = 1, -- right under Stat & Area
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, pages["Auto Farm Stats"])
+	makeInstance("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
+	}, holder)
+
+	local weights = {
+		Leg  = { Label = "Leg Weight",  Request = "EquipWeight_Request", Max = 9, Num = "LEG_WEIGHT_NUMBER",  Symbol = "🦵" },
+		Fist = { Label = "Fist Weight", Request = "FistWeight_Request",  Max = 2, Num = "FIST_WEIGHT_NUMBER", Symbol = "🏋", Tool = "Fist Training2" },
+		BT   = { Label = "BT Weight",   Request = "BTWeight_Request",    Max = 4, Num = "BT_WEIGHT_NUMBER",   Symbol = "⛓", Tool = "BTWeight" },
+	}
+	local startedFor = nil -- character the weight was last requested on
+
+	local function putAway()
+		local w = weights[CONFIG.GRIND_WEIGHT]
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if w and w.Tool and hum and char:FindFirstChild(w.Tool) then hum:UnequipTools() end
+	end
+
+	local choices = {
+		{ Name = "None",        Key = "None" },
+		{ Name = "Leg Weight",  Key = "Leg" },
+		{ Name = "Fist Weight", Key = "Fist" },
+		{ Name = "BT Weight",   Key = "BT" },
+	}
+	local initial = 1
+	for i, c in ipairs(choices) do
+		if c.Key == CONFIG.GRIND_WEIGHT then initial = i end
+	end
+
+	makeSearchDropdownRow(holder, 1, "🏋", "Grind With",
+		"Pick which weight to use. Pick the stat in Stat & Area above.",
+		function() return choices end,
+		initial,
+		function(_, item)
+			if item and item.Key then
+				if CONFIG.WEIGHT_GRIND then putAway() end
+				CONFIG.GRIND_WEIGHT = item.Key
+				startedFor = nil
+				pushLog("Grind With -> " .. item.Name)
+			end
+		end
+	)
+
+	for order, key in ipairs({ "Leg", "Fist", "BT" }) do
+		local w = weights[key]
+		local opts = {}
+		for n = 1, w.Max do
+			opts[n] = { Name = w.Label .. " " .. n, N = n }
+		end
+		makeSearchDropdownRow(holder, order + 1, w.Symbol, w.Label .. " Number",
+			"Choose which " .. w.Label .. " (1-" .. w.Max .. ") to use.",
+			function() return opts end,
+			math.clamp(CONFIG[w.Num], 1, w.Max),
+			function(_, item)
+				if item and item.N then
+					CONFIG[w.Num] = item.N
+					startedFor = nil
+					pushLog(w.Label .. " -> " .. item.N)
+				end
+			end
+		)
+	end
+
+	makeToggleRow(holder, 5, "▲", "Grind With Weight",
+		"Keeps the weight picked in Grind With active, with or without Auto Farm Stats.",
+		CONFIG.WEIGHT_GRIND,
+		function(val)
+			CONFIG.WEIGHT_GRIND = val
+			startedFor = nil
+			if not val then putAway() end
+			pushLog("Grind With Weight: " .. (val and "ON" or "OFF"))
+		end
+	)
+
+	task.spawn(function()
+		while true do
+			local key = CONFIG.GRIND_WEIGHT
+			local w = CONFIG.WEIGHT_GRIND and weights[key]
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			-- don't pull a weight tool out while the stat farm is still flying to the area
+			local travelling = statFarmEnabled and CONFIG.FLY_TO_STAT and not QUEST_API.statReady
+
+			if w and hum and hum.Health > 0 and not (w.Tool and travelling) then
+				local tool, held = nil, true
+				if w.Tool then
+					held = char:FindFirstChild(w.Tool)
+					local backpack = player:FindFirstChild("Backpack")
+					tool = held or (backpack and backpack:FindFirstChild(w.Tool))
+				end
+
+				if (not w.Tool or tool) and (not held or startedFor ~= char) then
+					if w.Tool then
+						if not held then hum:EquipTool(tool) end
+						task.wait(0.3)
+					end
+
+					local remote = game:GetService("ReplicatedStorage"):FindFirstChild("RemoteEvent")
+					local stillWanted = CONFIG.WEIGHT_GRIND and CONFIG.GRIND_WEIGHT == key
+					if remote and stillWanted and (not w.Tool or tool.Parent == char) then
+						local n = CONFIG[w.Num]
+						remote:FireServer({ w.Request, n })
+						startedFor = char
+						pushLog(w.Label .. " " .. n .. " started")
+					end
+				end
+			end
+
+			task.wait(1)
+		end
+	end)
 end
 
 --// 5b. DEATH TRAINING (BT ladder: survive each spot for N seconds, then step up while HP allows)
