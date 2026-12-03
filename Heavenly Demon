@@ -14,21 +14,6 @@ local TeleportService = game:GetService("TeleportService")
 
 local player = Players.LocalPlayer
 
--- Cloudflare allowlist check (best-effort client-side gate).
--- NOTE: A modified client can bypass this or spoof a UserId. For strong
--- enforcement, validate access from trusted Roblox server-side code.
-local AUTH_URL = "https://demonic-sect-auth.ndrdacl.workers.dev/check?userId="
-local authOk, authData = pcall(function()
-    local response = game:HttpGet(AUTH_URL .. tostring(player.UserId))
-    return HttpService:JSONDecode(response)
-end)
-
-if not authOk or type(authData) ~= "table" or authData.allowed ~= true then
-    warn("Demonic Sect Hub: access denied or authorization service unavailable.")
-    return
-end
-
-
 -- Single-instance guard (needed because Auto Execute re-runs this script)
 local genv = (type(getgenv) == "function" and getgenv()) or _G
 if genv.RYU_HUB_GUI and genv.RYU_HUB_GUI.Parent then
@@ -53,7 +38,8 @@ local CONFIG = {
 	-- Needs flight unlocked in game (double jump). Works with keyboard or touch controls.
 	FLY_TO_STAT           = true,
 	FLY_LOCK_CAMERA       = false,          -- false: camera stays free, only the character is moved along the route
-	FLY_SPEED             = 120,            -- studs per second when the camera is not locked
+	FLY_SPEED_PERCENT     = 0.6,            -- fly at this fraction of the player's own flying speed (0.6 = 60%)
+	FLY_SPEED             = 120,            -- fallback studs/second if the player's flying speed could not be measured
 	FLY_TOGGLE_KEY        = Enum.KeyCode.Space, -- double-tapped to start / stop flying
 	FLY_SPAWN_WAIT        = { 1.5, 3.5 },   -- random pause (seconds) before taking off
 	FLY_CRUISE_HEIGHT     = { 60, 220 },    -- random studs above the higher of start / destination
@@ -2119,6 +2105,32 @@ do
 		return (flat.Unit * math.sqrt(math.max(0.0001, 1 - y * y)) + Vector3.new(0, y, 0)).Unit
 	end
 
+	-- The player's own flying speed (studs/second), measured once by flying forward for a moment.
+	local flyBaseSpeed = nil
+	local function measureFlySpeed(hrp, alive)
+		if flyBaseSpeed then return end
+		setForward(true)
+		local t0 = os.clock()
+		local startPos, startT = nil, nil
+		while alive() and os.clock() - t0 < 0.8 do
+			RunService.Heartbeat:Wait()
+			if not startPos and os.clock() - t0 >= 0.3 then -- skip the speeding-up part
+				startPos, startT = hrp.Position, os.clock()
+			end
+		end
+		local measured = 0
+		if startPos and os.clock() - startT > 0.2 then
+			measured = (hrp.Position - startPos).Magnitude / (os.clock() - startT)
+		end
+		releaseKeys()
+		if measured >= 15 then
+			flyBaseSpeed = measured
+			pushLog(string.format("Fly speed: player %d studs/s, using %d%%", math.floor(measured + 0.5), math.floor(CONFIG.FLY_SPEED_PERCENT * 100 + 0.5)))
+		else
+			pushLog("Fly speed: could not measure, using " .. tostring(CONFIG.FLY_SPEED) .. " studs/s")
+		end
+	end
+
 	-- Flies toward "goal" and returns true when it is reached.
 	-- lock = { target, lockDist, tweenDist }: once the character is within lockDist of the area (about 80% of the
 	-- trip flown) the remaining route points are dropped, the camera locks straight onto the area and the flight
@@ -2197,7 +2209,8 @@ do
 
 			if CONFIG.FLY_LOCK_CAMERA == false then
 				-- camera stays free: move only the character toward the goal (steering around obstacles)
-				local stepLen = math.min(CONFIG.FLY_SPEED * dt, math.max(0, dist - gRadius * 0.5))
+				local driveSpeed = flyBaseSpeed and (flyBaseSpeed * CONFIG.FLY_SPEED_PERCENT) or CONFIG.FLY_SPEED
+				local stepLen = math.min(driveSpeed * dt, math.max(0, dist - gRadius * 0.5))
 				local newPos = pos + want * stepLen
 				local faceFlat = Vector3.new(want.X, 0, want.Z)
 				if faceFlat.Magnitude < 0.05 then faceFlat = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z) end
@@ -2393,7 +2406,12 @@ do
 					return
 				end
 				oldCamType = workspace.CurrentCamera.CameraType
-				if CONFIG.FLY_LOCK_CAMERA ~= false then startCamera(hrp) end
+				if CONFIG.FLY_LOCK_CAMERA ~= false then
+					startCamera(hrp)
+				else
+					measureFlySpeed(hrp, alive) -- first trip only
+					if not alive() then return end
+				end
 
 				local route = buildRoute(hrp.Position, flyGoal)
 				liftIntoOpenAir(route)
@@ -6673,3 +6691,4 @@ if pendingResume then
 		returnToSpot(info)
 	end)
 end
+
