@@ -99,8 +99,8 @@ local CONFIG = {
 	AUTO_RESUME_ENABLED   = true,             -- on rejoin: re-enable farms + teleport back
 
 	-- Decal ID: 12657083040
-	BACKGROUND_IMAGE      = "rbxassetid://12657083040",
-	MINIMIZED_LOGO_IMAGE  = "rbxassetid://12657083040",
+	BACKGROUND_IMAGE      = "rbxthumb://type=Asset&id=140365223312854&w=420&h=420",
+	MINIMIZED_LOGO_IMAGE  = "rbxthumb://type=Asset&id=140365223312854&w=150&h=150",
 	MINIMIZED_BUBBLE_SIZE = 50,
 
 	-- Tool names for training tabs
@@ -869,7 +869,7 @@ local function makeToggleRow(parent, order, symbol, titleText, descText, initial
 		LayoutOrder = order,
 		Size = UDim2.new(1, 0, 0, 66),
 		BackgroundColor3 = C.card,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 	}, parent)
 	round(row, 16)
@@ -946,7 +946,7 @@ local function makeActionRow(parent, order, symbol, titleText, descText, btnLabe
 		LayoutOrder = order,
 		Size = UDim2.new(1, 0, 0, 62),
 		BackgroundColor3 = C.card,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 	}, parent)
 	round(row, 16)
@@ -1012,7 +1012,7 @@ local function makeSearchDropdownRow(parent, order, symbol, titleText, descText,
 	local card = makeInstance("Frame", {
 		Size = UDim2.new(1, 0, 0, 66),
 		BackgroundColor3 = C.card,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		ZIndex = 15,
 	}, holder)
@@ -3219,14 +3219,14 @@ if CONFIG.BACKGROUND_IMAGE ~= "" then
 		Image = CONFIG.BACKGROUND_IMAGE,
 		ImageTransparency = 0.14,
 		ScaleType = Enum.ScaleType.Crop,
-		ZIndex = 0,
+		ZIndex = 1,
 	}, win)
 
 	makeInstance("Frame", {
 		Name = "BackgroundTint",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(10, 11, 15),
-		BackgroundTransparency = 0.62,
+		BackgroundTransparency = 0.8,
 		BorderSizePixel = 0,
 		ZIndex = 1,
 	}, bgImg)
@@ -3784,7 +3784,7 @@ for idx, spot in ipairs(CONFIG.ALL_LOCATIONS) do
 		LayoutOrder = idx,
 		Size = UDim2.new(1, 0, 0, 52),
 		BackgroundColor3 = C.card,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 	}, locationPage)
 	round(row, 16)
@@ -3845,7 +3845,7 @@ local npcStatusRow = makeInstance("Frame", {
 	LayoutOrder = 1,
 	Size = UDim2.new(1, 0, 0, 66),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, farmPage)
 round(npcStatusRow, 16)
@@ -4049,7 +4049,7 @@ local statControlRow = makeInstance("Frame", {
 	LayoutOrder = -1,
 	Size = UDim2.new(1, 0, 0, 66),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, statsPage)
 round(statControlRow, 16)
@@ -4186,7 +4186,7 @@ local statEstCard = makeInstance("Frame", {
 	LayoutOrder = 8,
 	Size = UDim2.new(1, 0, 0, 144),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, statsPage)
 round(statEstCard, 16)
@@ -4352,7 +4352,7 @@ local tokenEstCard = makeInstance("Frame", {
 	LayoutOrder = 9,
 	Size = UDim2.new(1, 0, 0, 158),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, statsPage)
 round(tokenEstCard, 16)
@@ -4931,7 +4931,7 @@ do
 		LayoutOrder = 3,
 		Size = UDim2.new(1, 0, 0, 66),
 		BackgroundColor3 = C.card,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 	}, statsPage)
 	round(ctl, 16)
@@ -5119,7 +5119,7 @@ local function rebuildWikiList(filterText)
 				LayoutOrder = i,
 				Size = UDim2.new(1, 0, 0, 48),
 				BackgroundColor3 = C.card,
-				BackgroundTransparency = 0.08,
+				BackgroundTransparency = 0.25,
 				BorderSizePixel = 0,
 			}, wikiEntriesHolder)
 			round(row, 14)
@@ -5169,7 +5169,7 @@ local logsCard = makeInstance("Frame", {
 	LayoutOrder = 1,
 	Size = UDim2.new(1, 0, 0, 210),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, logsPage)
 round(logsCard, 16)
@@ -5218,7 +5218,7 @@ local hopCard = makeInstance("Frame", {
 	LayoutOrder = 0,
 	Size = UDim2.new(1, 0, 0, 138),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, settingsPage)
 round(hopCard, 16)
@@ -5714,7 +5714,7 @@ local fakeRow = makeInstance("Frame", {
 	LayoutOrder = 5,
 	Size = UDim2.new(1, 0, 0, 86),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, settingsPage)
 round(fakeRow, 16)
@@ -5834,7 +5834,7 @@ local copyActionRow = makeInstance("Frame", {
 	LayoutOrder = 7,
 	Size = UDim2.new(1, 0, 0, 44),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, settingsPage)
 round(copyActionRow, 14)
@@ -5968,7 +5968,7 @@ local miniRow = makeInstance("Frame", {
 	LayoutOrder = 8,
 	Size = UDim2.new(1, 0, 0, 62),
 	BackgroundColor3 = C.card,
-	BackgroundTransparency = 0.08,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 }, settingsPage)
 round(miniRow, 16)
