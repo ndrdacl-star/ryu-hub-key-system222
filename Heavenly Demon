@@ -62,7 +62,7 @@ local CONFIG = {
 	-- 1B / 100B / 10T BT: fly to BT_FLY_POINT, land, then walk the steps in order up to the selected area
 	BT_FLY_POINT          = Vector3.new(-166, 291, 920),
 	BT_WALK_ROUTE         = {
-		["1B BT"]   = { Vector3.new(-243, 291, 939), Vector3.new(-246, 290, 965) },
+		["1B BT"]   = { Vector3.new(-243, 291, 939), Vector3.new(-246, 290, 965), Vector3.new(-244, 287, 981) },
 		["100B BT"] = { Vector3.new(-243, 291, 939), Vector3.new(-246, 290, 965), Vector3.new(-265, 287, 980), Vector3.new(-265, 281, 990) },
 		["10T BT"]  = { Vector3.new(-243, 291, 939), Vector3.new(-246, 290, 965), Vector3.new(-265, 287, 980), Vector3.new(-265, 281, 990), Vector3.new(-268, 281, 1007) },
 	},
@@ -126,7 +126,7 @@ local CONFIG = {
 		{ Name = "100K BT",         Group = "BT",      CFrame = CFrame.new(1635, 260, 2248) },
 		{ Name = "1M BT",           Group = "BT",      CFrame = CFrame.new(-2305, 976, 1074) },
 		{ Name = "10M BT",          Group = "BT",      CFrame = CFrame.new(-2018, 714, -1868) },
-		{ Name = "1B BT",           Group = "BT",      CFrame = CFrame.new(-246, 290, 965) },
+		{ Name = "1B BT",           Group = "BT",      CFrame = CFrame.new(-244, 287, 981) },
 		{ Name = "100B BT",         Group = "BT",      CFrame = CFrame.new(-265, 281, 990) },
 		{ Name = "10T BT",          Group = "BT",      CFrame = CFrame.new(-268, 281, 1007) },
 		{ Name = "Crystal (FS)",    Group = "FS",      CFrame = CFrame.new(-2276, 1943, 1058) },
@@ -154,7 +154,7 @@ local CONFIG = {
 		{ Name = "Body Toughness • 100K BT", Category = "BT",  SpotName = "100K BT", Position = Vector3.new(1635, 260, 2248) },
 		{ Name = "Body Toughness • 1M BT",   Category = "BT",  SpotName = "1M BT",   Position = Vector3.new(-2305, 976, 1074) },
 		{ Name = "Body Toughness • 10M BT",  Category = "BT",  SpotName = "10M BT",  Position = Vector3.new(-2018, 714, -1868) },
-		{ Name = "Body Toughness • 1B BT",   Category = "BT",  SpotName = "1B BT",   Position = Vector3.new(-246, 290, 965) },
+		{ Name = "Body Toughness • 1B BT",   Category = "BT",  SpotName = "1B BT",   Position = Vector3.new(-244, 287, 981) },
 		{ Name = "Body Toughness • 100B BT", Category = "BT",  SpotName = "100B BT", Position = Vector3.new(-265, 281, 990) },
 		{ Name = "Body Toughness • 10T BT",  Category = "BT",  SpotName = "10T BT",  Position = Vector3.new(-268, 281, 1007) },
 		{ Name = "Fist Strength • Stone",     Category = "FS",  SpotName = "Stone",   Position = Vector3.new(408, 272, 984) },
