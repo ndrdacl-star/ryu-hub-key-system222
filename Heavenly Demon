@@ -38,8 +38,8 @@ local CONFIG = {
 	-- Needs flight unlocked in game (double jump). Works with keyboard or touch controls.
 	FLY_TO_STAT           = true,
 	FLY_LOCK_CAMERA       = false,          -- false: camera stays free, only the character is moved along the route
-	FLY_SPEED_PERCENT     = 0.6,            -- fly at this fraction of the player's own flying speed (0.6 = 60%)
-	FLY_SPEED             = 120,            -- fallback studs/second if the player's flying speed could not be measured
+	FLY_SPEED_PERCENT     = 1.5,            -- fly at this fraction of the player's own flying speed (1.0 = 100%, 1.5 = 150%)
+	FLY_SPEED             = 250,            -- fallback studs/second if the player's flying speed could not be measured
 	FLY_TOGGLE_KEY        = Enum.KeyCode.Space, -- double-tapped to start / stop flying
 	FLY_SPAWN_WAIT        = { 1.5, 3.5 },   -- random pause (seconds) before taking off
 	FLY_CRUISE_HEIGHT     = { 60, 220 },    -- random studs above the higher of start / destination
@@ -2878,6 +2878,7 @@ local function collectConfig()
 		AUTO_TRAIN = CONFIG.AUTO_TRAIN,
 		STEADY_CAMERA = CONFIG.STEADY_CAMERA,
 		FLY_TO_STAT = CONFIG.FLY_TO_STAT,
+		FLY_SPEED_PERCENT = CONFIG.FLY_SPEED_PERCENT,
 		FLY_TO_NPC = CONFIG.FLY_TO_NPC,
 		INVISIBILITY = CONFIG.INVISIBILITY,
 		AUTO_FARM_MS = CONFIG.AUTO_FARM_MS,
@@ -3028,6 +3029,7 @@ local function loadConfig()
 	CONFIG.WEIGHT_GRIND = bool("WEIGHT_GRIND", CONFIG.WEIGHT_GRIND)
 	CONFIG.FIST_WEIGHT_NUMBER = math.floor(num("FIST_WEIGHT_NUMBER", 1, 2, CONFIG.FIST_WEIGHT_NUMBER))
 	CONFIG.BG_TRANSPARENCY = num("BG_TRANSPARENCY", 0, 1, CONFIG.BG_TRANSPARENCY)
+	CONFIG.FLY_SPEED_PERCENT = num("FLY_SPEED_PERCENT", 0.3, 3, CONFIG.FLY_SPEED_PERCENT)
 	CONFIG.AUTO_HOP_COUNT_ENABLED = bool("AUTO_HOP_COUNT_ENABLED", CONFIG.AUTO_HOP_COUNT_ENABLED)
 	CONFIG.AUTO_REJOIN = bool("AUTO_REJOIN", CONFIG.AUTO_REJOIN)
 	CONFIG.HOP_IF_PLAYERS = num("HOP_IF_PLAYERS", 2, 100, CONFIG.HOP_IF_PLAYERS)
@@ -4830,6 +4832,101 @@ makeToggleRow(statsPage, 6, "🕊", "Fly To Stat Area",
 		if statFarmEnabled and QUEST_API.setStatFarm then QUEST_API.setStatFarm(true) end
 	end
 )
+
+-- Fly speed slider (percent of your own flying speed)
+do
+	local MIN_PCT, MAX_PCT, STEP = 30, 300, 10
+	local SPAN = MAX_PCT - MIN_PCT
+	local function currentPct()
+		return math.clamp(math.floor(CONFIG.FLY_SPEED_PERCENT * 100 + 0.5), MIN_PCT, MAX_PCT)
+	end
+	CONFIG.FLY_SPEED_PERCENT = currentPct() / 100
+
+	local card = makeInstance("Frame", {
+		LayoutOrder = 6,
+		Size = UDim2.new(1, 0, 0, 64),
+		BackgroundColor3 = C.card,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+	}, statsPage)
+	round(card, 16)
+	border(card)
+
+	local label = makeInstance("TextLabel", {
+		Position = UDim2.fromOffset(14, 8),
+		Size = UDim2.new(1, -28, 0, 16),
+		BackgroundTransparency = 1,
+		Text = "Fly Speed: " .. currentPct() .. "%",
+		TextColor3 = C.text,
+		TextSize = 12,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, card)
+
+	makeInstance("TextLabel", {
+		Position = UDim2.fromOffset(14, 24),
+		Size = UDim2.new(1, -28, 0, 14),
+		BackgroundTransparency = 1,
+		Text = "How fast you fly to the farming areas (100% = your normal flying speed).",
+		TextColor3 = C.sub,
+		TextSize = 10,
+		Font = Enum.Font.Gotham,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, card)
+
+	local track = makeInstance("Frame", {
+		Position = UDim2.fromOffset(14, 46),
+		Size = UDim2.new(1, -28, 0, 8),
+		BackgroundColor3 = C.cardAlt,
+		BorderSizePixel = 0,
+	}, card)
+	round(track, 8)
+
+	local fill = makeInstance("Frame", {
+		Size = UDim2.new((currentPct() - MIN_PCT) / SPAN, 0, 1, 0),
+		BackgroundColor3 = C.accent,
+		BorderSizePixel = 0,
+	}, track)
+	round(fill, 8)
+
+	local knob = makeInstance("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new((currentPct() - MIN_PCT) / SPAN, 0, 0.5, 0),
+		Size = UDim2.fromOffset(16, 16),
+		BackgroundColor3 = C.text,
+		BorderSizePixel = 0,
+	}, track)
+	sphere(knob)
+
+	local dragging = false
+	local function setFromX(x)
+		local alpha = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+		local pct = math.clamp(math.floor((MIN_PCT + alpha * SPAN) / STEP + 0.5) * STEP, MIN_PCT, MAX_PCT)
+		CONFIG.FLY_SPEED_PERCENT = pct / 100
+		alpha = (pct - MIN_PCT) / SPAN
+		fill.Size = UDim2.new(alpha, 0, 1, 0)
+		knob.Position = UDim2.new(alpha, 0, 0.5, 0)
+		label.Text = "Fly Speed: " .. pct .. "%"
+	end
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			setFromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			setFromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if dragging then pushLog("Fly Speed: " .. math.floor(CONFIG.FLY_SPEED_PERCENT * 100 + 0.5) .. "%") end
+			dragging = false
+		end
+	end)
+end
 
 do
 	local _, recordBtn = makeActionRow(statsPage, 6, "⏺", "Record Door Path",
