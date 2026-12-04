@@ -102,6 +102,7 @@ local CONFIG = {
 	BACKGROUND_IMAGE      = "rbxthumb://type=Asset&id=140365223312854&w=420&h=420",
 	MINIMIZED_LOGO_IMAGE  = "rbxthumb://type=Asset&id=140365223312854&w=150&h=150",
 	MINIMIZED_BUBBLE_SIZE = 50,
+	BG_TRANSPARENCY       = 0,    -- 0 = solid window, 1 = fully see-through (slider in Settings)
 
 	-- Tool names for training tabs
 	FS_TOOL_NAME          = "Fist Training",
@@ -704,11 +705,11 @@ local function tween(inst, info, props)
 end
 
 local function round(parent, radius)
-	return makeInstance("UICorner", { CornerRadius = UDim.new(0, radius or 16) }, parent)
+	return makeInstance("UICorner", { CornerRadius = UDim.new(0, 0) }, parent)
 end
 
 local function sphere(parent)
-	return makeInstance("UICorner", { CornerRadius = UDim.new(1, 0) }, parent)
+	return makeInstance("UICorner", { CornerRadius = UDim.new(0, 0) }, parent)
 end
 
 local function border(parent, color, thickness, transparency)
@@ -845,7 +846,7 @@ local function makeBadge(parent, symbol, accentColor)
 	local badge = makeInstance("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 0),
-		Size = UDim2.fromOffset(32, 32),
+		Size = UDim2.fromOffset(28, 28),
 		BackgroundColor3 = C.cardAlt,
 		BorderSizePixel = 0,
 	}, parent)
@@ -867,7 +868,7 @@ end
 local function makeToggleRow(parent, order, symbol, titleText, descText, initialState, onChanged)
 	local row = makeInstance("Frame", {
 		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 66),
+		Size = UDim2.new(1, 0, 0, 52),
 		BackgroundColor3 = C.card,
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -878,7 +879,7 @@ local function makeToggleRow(parent, order, symbol, titleText, descText, initial
 	makeBadge(row, symbol, C.accent)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 10),
+		Position = UDim2.fromOffset(52, 7),
 		Size = UDim2.new(1, -118, 0, 18),
 		BackgroundTransparency = 1,
 		Text = titleText,
@@ -890,7 +891,7 @@ local function makeToggleRow(parent, order, symbol, titleText, descText, initial
 	}, row)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 29),
+		Position = UDim2.fromOffset(52, 23),
 		Size = UDim2.new(1, -118, 0, 28),
 		BackgroundTransparency = 1,
 		Text = descText,
@@ -905,7 +906,7 @@ local function makeToggleRow(parent, order, symbol, titleText, descText, initial
 	local pill = makeInstance("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(48, 26),
+		Size = UDim2.fromOffset(34, 18),
 		BackgroundColor3 = state and C.pillOn or C.pillOff,
 		AutoButtonColor = false,
 		Text = "",
@@ -913,13 +914,13 @@ local function makeToggleRow(parent, order, symbol, titleText, descText, initial
 	sphere(pill)
 	border(pill)
 
-	local knobOnPos = UDim2.new(1, -23, 0.5, 0)
-	local knobOffPos = UDim2.new(0, 3, 0.5, 0)
+	local knobOnPos = UDim2.new(1, -16, 0.5, 0)
+	local knobOffPos = UDim2.new(0, 2, 0.5, 0)
 
 	local knob = makeInstance("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = state and knobOnPos or knobOffPos,
-		Size = UDim2.fromOffset(20, 20),
+		Size = UDim2.fromOffset(14, 14),
 		BackgroundColor3 = C.knob,
 		BorderSizePixel = 0,
 	}, pill)
@@ -944,7 +945,7 @@ end
 local function makeActionRow(parent, order, symbol, titleText, descText, btnLabel, onClick)
 	local row = makeInstance("Frame", {
 		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 62),
+		Size = UDim2.new(1, 0, 0, 50),
 		BackgroundColor3 = C.card,
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -955,7 +956,7 @@ local function makeActionRow(parent, order, symbol, titleText, descText, btnLabe
 	makeBadge(row, symbol, C.text)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 9),
+		Position = UDim2.fromOffset(52, 6),
 		Size = UDim2.new(1, -142, 0, 18),
 		BackgroundTransparency = 1,
 		Text = titleText,
@@ -967,7 +968,7 @@ local function makeActionRow(parent, order, symbol, titleText, descText, btnLabe
 	}, row)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 27),
+		Position = UDim2.fromOffset(52, 22),
 		Size = UDim2.new(1, -142, 0, 26),
 		BackgroundTransparency = 1,
 		Text = descText,
@@ -1003,14 +1004,14 @@ end
 local function makeSearchDropdownRow(parent, order, symbol, titleText, descText, getItemsFn, initialIndex, onSelect)
 	local holder = makeInstance("Frame", {
 		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 68),
+		Size = UDim2.new(1, 0, 0, 54),
 		BackgroundTransparency = 1,
 		ClipsDescendants = false,
 		ZIndex = 15,
 	}, parent)
 
 	local card = makeInstance("Frame", {
-		Size = UDim2.new(1, 0, 0, 66),
+		Size = UDim2.new(1, 0, 0, 52),
 		BackgroundColor3 = C.card,
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -1022,7 +1023,7 @@ local function makeSearchDropdownRow(parent, order, symbol, titleText, descText,
 	makeBadge(card, symbol, C.text)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 10),
+		Position = UDim2.fromOffset(52, 7),
 		Size = UDim2.new(1, -214, 0, 18),
 		BackgroundTransparency = 1,
 		Text = titleText,
@@ -1035,7 +1036,7 @@ local function makeSearchDropdownRow(parent, order, symbol, titleText, descText,
 	}, card)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 29),
+		Position = UDim2.fromOffset(52, 23),
 		Size = UDim2.new(1, -214, 0, 28),
 		BackgroundTransparency = 1,
 		Text = descText,
@@ -1072,7 +1073,7 @@ local function makeSearchDropdownRow(parent, order, symbol, titleText, descText,
 	border(selectorBtn, C.stroke, 1, 0.35)
 
 	local menu = makeInstance("Frame", {
-		Position = UDim2.new(1, -166, 0, 68),
+		Position = UDim2.new(1, -166, 0, 54),
 		Size = UDim2.fromOffset(154, 168),
 		BackgroundColor3 = C.dropdownBg,
 		BorderSizePixel = 0,
@@ -1165,7 +1166,7 @@ local function makeSearchDropdownRow(parent, order, symbol, titleText, descText,
 					currentIdx = idx
 					open = false
 					menu.Visible = false
-					holder.Size = UDim2.new(1, 0, 0, 68)
+					holder.Size = UDim2.new(1, 0, 0, 54)
 					refreshSelectorLabel()
 					if onSelect then
 						onSelect(idx, item)
@@ -1178,7 +1179,7 @@ local function makeSearchDropdownRow(parent, order, symbol, titleText, descText,
 	local function setOpen(val)
 		open = val == true
 		menu.Visible = open
-		holder.Size = open and UDim2.new(1, 0, 0, 240) or UDim2.new(1, 0, 0, 68)
+		holder.Size = open and UDim2.new(1, 0, 0, 226) or UDim2.new(1, 0, 0, 54)
 		if open then
 			searchBox.Text = ""
 			rebuildOptions("")
@@ -2902,6 +2903,7 @@ local function collectConfig()
 		GRIND_WEIGHT = CONFIG.GRIND_WEIGHT,
 		WEIGHT_GRIND = CONFIG.WEIGHT_GRIND,
 		FIST_WEIGHT_NUMBER = CONFIG.FIST_WEIGHT_NUMBER,
+		BG_TRANSPARENCY = CONFIG.BG_TRANSPARENCY,
 		AUTO_HOP_COUNT_ENABLED = CONFIG.AUTO_HOP_COUNT_ENABLED,
 		HOP_IF_PLAYERS = CONFIG.HOP_IF_PLAYERS,
 		AUTO_REJOIN = CONFIG.AUTO_REJOIN,
@@ -3023,6 +3025,7 @@ local function loadConfig()
 	end
 	CONFIG.WEIGHT_GRIND = bool("WEIGHT_GRIND", CONFIG.WEIGHT_GRIND)
 	CONFIG.FIST_WEIGHT_NUMBER = math.floor(num("FIST_WEIGHT_NUMBER", 1, 2, CONFIG.FIST_WEIGHT_NUMBER))
+	CONFIG.BG_TRANSPARENCY = num("BG_TRANSPARENCY", 0, 1, CONFIG.BG_TRANSPARENCY)
 	CONFIG.AUTO_HOP_COUNT_ENABLED = bool("AUTO_HOP_COUNT_ENABLED", CONFIG.AUTO_HOP_COUNT_ENABLED)
 	CONFIG.AUTO_REJOIN = bool("AUTO_REJOIN", CONFIG.AUTO_REJOIN)
 	CONFIG.HOP_IF_PLAYERS = num("HOP_IF_PLAYERS", 2, 100, CONFIG.HOP_IF_PLAYERS)
@@ -3247,14 +3250,12 @@ if CONFIG.BACKGROUND_IMAGE ~= "" then
 				tween(bgImg, TweenInfo.new(4.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
 					Position = UDim2.fromScale(0.5, 0.515),
 					Size = UDim2.fromScale(1.09, 1.09),
-					ImageTransparency = 0.22,
 				})
 				task.wait(4.5)
 				if not bgImg.Parent then break end
 				tween(bgImg, TweenInfo.new(4.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
 					Position = UDim2.fromScale(0.5, 0.5),
 					Size = UDim2.fromScale(1.06, 1.06),
-					ImageTransparency = 0.14,
 				})
 				task.wait(4.5)
 			end
@@ -3286,6 +3287,96 @@ makeInstance("TextLabel", {
 	TextTruncate = Enum.TextTruncate.AtEnd,
 	ZIndex = 11,
 }, topBar)
+
+--// HEADER ICON (embedded PNG, saved to the executor workspace and loaded with getcustomasset)
+do
+	local data = table.concat({
+		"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",
+		"JVUi4NgAAAAASUVORK5CYII=",
+	})
+
+	local function decode(text)
+		local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+		local out, buffer, bits = {}, 0, 0
+		for ch in string.gmatch(text, "[%w%+/]") do
+			buffer = buffer * 64 + (string.find(alphabet, ch, 1, true) - 1)
+			bits = bits + 6
+			if bits >= 8 then
+				bits = bits - 8
+				local byte = math.floor(buffer / 2 ^ bits)
+				buffer = buffer - byte * 2 ^ bits
+				table.insert(out, string.char(byte))
+			end
+		end
+		return table.concat(out)
+	end
+
+	local ok, asset = pcall(function()
+		writefile("demon_icon.png", decode(data))
+		return (getcustomasset or getsynasset)("demon_icon.png")
+	end)
+
+	local title = topBar:FindFirstChildWhichIsA("TextLabel")
+	if ok and asset and title then
+		makeInstance("ImageLabel", {
+			Name = "HeaderIcon",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 12, 0.5, 0),
+			Size = UDim2.fromOffset(28, 28),
+			BackgroundTransparency = 1,
+			Image = asset,
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 11,
+		}, topBar)
+		title.Position = UDim2.fromOffset(48, 0)
+		title.Size = UDim2.new(1, -162, 1, 0)
+	else
+		pushLog("Header icon not supported by this executor")
+	end
+end
 
 local minBtn = makeInstance("TextButton", {
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -3684,7 +3775,7 @@ local AUTOEXEC_DESC = "Re-runs this script after server hops. Needs AUTO_EXECUTE
 
 --// 2. MAIN PAGE
 local mainPage = pages["Main"]
-addSyncedToggle(mainPage, 1, "↻", "Auto Respawn", RESPAWN_DESC, "AUTO_RESPAWN", "Auto Respawn")
+addSyncedToggle(mainPage, 1, "🔄", "Auto Respawn", RESPAWN_DESC, "AUTO_RESPAWN", "Auto Respawn")
 addSyncedToggle(mainPage, 2, "↩", "Return & Re-Equip on Respawn", RETURN_DESC, "RETURN_ON_RESPAWN", "Return & Re-Equip on Respawn")
 local _, setMainAutoExec = makeToggleRow(mainPage, 3, "⚡", "Auto Execute", AUTOEXEC_DESC, CONFIG.AUTO_EXECUTE_ENABLED, function(val)
 	setAutoExecuteState(val, false)
@@ -3843,7 +3934,7 @@ local farmPage = pages["Auto Farm NPC"]
 
 local npcStatusRow = makeInstance("Frame", {
 	LayoutOrder = 1,
-	Size = UDim2.new(1, 0, 0, 66),
+	Size = UDim2.new(1, 0, 0, 52),
 	BackgroundColor3 = C.card,
 	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
@@ -3853,7 +3944,7 @@ border(npcStatusRow)
 makeBadge(npcStatusRow, "⚔", C.accent)
 
 makeInstance("TextLabel", {
-	Position = UDim2.fromOffset(52, 10),
+	Position = UDim2.fromOffset(52, 7),
 	Size = UDim2.new(1, -120, 0, 18),
 	BackgroundTransparency = 1,
 	Text = "Auto Farm NPC",
@@ -3864,7 +3955,7 @@ makeInstance("TextLabel", {
 }, npcStatusRow)
 
 local npcTargetStatus = makeInstance("TextLabel", {
-	Position = UDim2.fromOffset(52, 29),
+	Position = UDim2.fromOffset(52, 23),
 	Size = UDim2.new(1, -120, 0, 26),
 	BackgroundTransparency = 1,
 	Text = "Target: " .. getSelectedNpcSpot().Name .. " (Idle)",
@@ -3878,7 +3969,7 @@ local npcTargetStatus = makeInstance("TextLabel", {
 local npcFarmToggleBtn = makeInstance("TextButton", {
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = UDim2.fromOffset(56, 28),
+	Size = UDim2.fromOffset(40, 20),
 	BackgroundColor3 = npcFarmEnabled and C.pillOn or C.btnIdle,
 	AutoButtonColor = false,
 	Text = npcFarmEnabled and "ON" or "OFF",
@@ -4047,7 +4138,7 @@ local statsPage = pages["Auto Farm Stats"]
 
 local statControlRow = makeInstance("Frame", {
 	LayoutOrder = -1,
-	Size = UDim2.new(1, 0, 0, 66),
+	Size = UDim2.new(1, 0, 0, 52),
 	BackgroundColor3 = C.card,
 	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
@@ -4057,7 +4148,7 @@ border(statControlRow)
 makeBadge(statControlRow, "▲", C.accent)
 
 makeInstance("TextLabel", {
-	Position = UDim2.fromOffset(52, 10),
+	Position = UDim2.fromOffset(52, 7),
 	Size = UDim2.new(1, -120, 0, 18),
 	BackgroundTransparency = 1,
 	Text = "Auto Farm Stats",
@@ -4068,7 +4159,7 @@ makeInstance("TextLabel", {
 }, statControlRow)
 
 local statStatusLbl = makeInstance("TextLabel", {
-	Position = UDim2.fromOffset(52, 29),
+	Position = UDim2.fromOffset(52, 23),
 	Size = UDim2.new(1, -120, 0, 26),
 	BackgroundTransparency = 1,
 	Text = getSelectedStatOption().Name .. (statFarmEnabled and " (ON)" or " (OFF)"),
@@ -4082,7 +4173,7 @@ local statStatusLbl = makeInstance("TextLabel", {
 local statFarmToggleBtn = makeInstance("TextButton", {
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = UDim2.fromOffset(56, 28),
+	Size = UDim2.fromOffset(40, 20),
 	BackgroundColor3 = statFarmEnabled and C.pillOn or C.btnIdle,
 	AutoButtonColor = false,
 	Text = statFarmEnabled and "ON" or "OFF",
@@ -4929,7 +5020,7 @@ do
 	-- UI: control row
 	local ctl = makeInstance("Frame", {
 		LayoutOrder = 3,
-		Size = UDim2.new(1, 0, 0, 66),
+		Size = UDim2.new(1, 0, 0, 52),
 		BackgroundColor3 = C.card,
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -4939,7 +5030,7 @@ do
 	makeBadge(ctl, "DT", C.accent)
 
 	makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 10),
+		Position = UDim2.fromOffset(52, 7),
 		Size = UDim2.new(1, -120, 0, 18),
 		BackgroundTransparency = 1,
 		Text = "Death train BT",
@@ -4951,7 +5042,7 @@ do
 
 	local idleText = #ladder > 0 and string.format("Off  •  ladder %s -> %s", ladder[1].Name, ladder[#ladder].Name) or "Off"
 	local statusLbl = makeInstance("TextLabel", {
-		Position = UDim2.fromOffset(52, 29),
+		Position = UDim2.fromOffset(52, 23),
 		Size = UDim2.new(1, -120, 0, 28),
 		BackgroundTransparency = 1,
 		Text = DT.enabled and (DT.status or "Starting...") or idleText,
@@ -4965,7 +5056,7 @@ do
 	local toggleBtn = makeInstance("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(56, 28),
+		Size = UDim2.fromOffset(40, 20),
 		BackgroundColor3 = DT.enabled and C.pillOn or C.btnIdle,
 		AutoButtonColor = false,
 		Text = DT.enabled and "ON" or "OFF",
@@ -5213,6 +5304,105 @@ do
 --// 8. SETTINGS PAGE
 local settingsPage = pages["Settings"]
 
+--// BACKGROUND TRANSPARENCY SLIDER
+do
+	local function apply(v)
+		CONFIG.BG_TRANSPARENCY = v
+		win.BackgroundTransparency = v
+		local img = win:FindFirstChild("UIBackgroundImage")
+		if img then
+			img.ImageTransparency = 0.14 + 0.86 * v
+			local tint = img:FindFirstChild("BackgroundTint")
+			if tint then tint.BackgroundTransparency = 0.8 + 0.2 * v end
+		end
+	end
+
+	local row = makeInstance("Frame", {
+		LayoutOrder = -7,
+		Size = UDim2.new(1, 0, 0, 56),
+		BackgroundColor3 = C.card,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+	}, settingsPage)
+	border(row)
+
+	local label = makeInstance("TextLabel", {
+		Position = UDim2.fromOffset(14, 8),
+		Size = UDim2.new(1, -28, 0, 18),
+		BackgroundTransparency = 1,
+		TextColor3 = C.text,
+		TextSize = 13,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, row)
+
+	-- tall invisible button so the thin bar is easy to grab
+	local hit = makeInstance("TextButton", {
+		Position = UDim2.fromOffset(14, 30),
+		Size = UDim2.new(1, -28, 0, 24),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+	}, row)
+	local bar = makeInstance("Frame", {
+		Position = UDim2.new(0, 0, 0.5, -3),
+		Size = UDim2.new(1, 0, 0, 6),
+		BackgroundColor3 = C.pillOff,
+		BorderSizePixel = 0,
+	}, hit)
+	local fill = makeInstance("Frame", {
+		BackgroundColor3 = C.accent,
+		BorderSizePixel = 0,
+	}, bar)
+	local knob = makeInstance("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(14, 14),
+		BackgroundColor3 = C.knob,
+		BorderSizePixel = 0,
+	}, bar)
+
+	local function show(v)
+		fill.Size = UDim2.new(v, 0, 1, 0)
+		knob.Position = UDim2.new(v, 0, 0.5, 0)
+		label.Text = "Background Transparency: " .. math.floor(v * 100 + 0.5) .. "%"
+		apply(v)
+	end
+
+	local dragging = false
+	local function fromInput(input)
+		if bar.AbsoluteSize.X <= 0 then return end
+		show(math.clamp((input.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1))
+	end
+	local function isPress(input)
+		return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+	end
+
+	hit.InputBegan:Connect(function(input)
+		if isPress(input) then
+			dragging = true
+			settingsPage.ScrollingEnabled = false
+			fromInput(input)
+		end
+	end)
+	local moved = UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			fromInput(input)
+		end
+	end)
+	local ended = UserInputService.InputEnded:Connect(function(input)
+		if dragging and isPress(input) then
+			dragging = false
+			settingsPage.ScrollingEnabled = true
+		end
+	end)
+	row.Destroying:Connect(function()
+		moved:Disconnect()
+		ended:Disconnect()
+	end)
+
+	show(math.clamp(CONFIG.BG_TRANSPARENCY, 0, 1))
+end
+
 -- Nearby-player server hopping: one radius slider and a friend-exclusion toggle.
 local hopCard = makeInstance("Frame", {
 	LayoutOrder = 0,
@@ -5315,7 +5505,7 @@ local friendToggleRow, setIgnoreFriends = makeToggleRow(
 )
 -- Fit the friend toggle below the radius slider.
 friendToggleRow.Position = UDim2.fromOffset(0, 70)
-friendToggleRow.Size = UDim2.new(1, 0, 0, 62)
+friendToggleRow.Size = UDim2.new(1, 0, 0, 50)
 
 local hopEnabledRow = makeToggleRow(
 	settingsPage,
@@ -5966,7 +6156,7 @@ setSpectateToggle = setSpectateRow
 
 local miniRow = makeInstance("Frame", {
 	LayoutOrder = 8,
-	Size = UDim2.new(1, 0, 0, 62),
+	Size = UDim2.new(1, 0, 0, 50),
 	BackgroundColor3 = C.card,
 	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
@@ -5976,7 +6166,7 @@ border(miniRow)
 makeBadge(miniRow, "◉", C.text)
 
 makeInstance("TextLabel", {
-	Position = UDim2.fromOffset(52, 9),
+	Position = UDim2.fromOffset(52, 6),
 	Size = UDim2.new(1, -130, 0, 18),
 	BackgroundTransparency = 1,
 	Text = "Mini Bubble",
@@ -5987,7 +6177,7 @@ makeInstance("TextLabel", {
 }, miniRow)
 
 makeInstance("TextLabel", {
-	Position = UDim2.fromOffset(52, 27),
+	Position = UDim2.fromOffset(52, 22),
 	Size = UDim2.new(1, -130, 0, 24),
 	BackgroundTransparency = 1,
 	Text = "Collapse into the compact DM bubble.",
